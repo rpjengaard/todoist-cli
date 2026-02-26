@@ -1,64 +1,64 @@
 # todo — Todoist TUI
 
-Interaktiv terminal-klient til Todoist. Navigér, opret og afslut opgaver direkte fra terminalen.
+Interactive terminal client for Todoist. Navigate, create, and complete tasks directly from the terminal.
 
 ## Installation
 
-### 1. Installer Bun
+### 1. Install Bun
 
-Kræver [Bun](https://bun.sh) som runtime. Har du det ikke, installér det med:
+Requires [Bun](https://bun.sh) as the runtime. If you don't have it, install it with:
 
 ```bash
 curl -fsSL https://bun.sh/install | bash
 ```
 
-Genåbn terminalen (eller kør `source ~/.zshrc`) så `bun` er tilgængeligt i PATH.
+Reopen the terminal (or run `source ~/.zshrc`) so `bun` is available in PATH.
 
-### 2. Installér dependencies
+### 2. Install dependencies
 
 ```bash
 cd todoist-cli
 bun install
 ```
 
-### 3. Registrér `todo`-kommandoen globalt
+### 3. Register the `todo` command globally
 
 ```bash
 bun link
 ```
 
-`bun link` opretter `todo`-kommandoen globalt via `~/.bun/bin/todo`.
+`bun link` creates the `todo` command globally via `~/.bun/bin/todo`.
 
-## Opsætning
+## Setup
 
-Sæt din Todoist API-token som miljøvariabel:
+Set your Todoist API token as an environment variable:
 
 ```bash
-export TODOIST_API_TOKEN=din_token_her
+export TODOIST_API_TOKEN=your_token_here
 ```
 
-Tokenen finder du under **Todoist → Indstillinger → Integrationer → API-token**.
+The token can be found under **Todoist → Settings → Integrations → API token**.
 
-Alternativt kan du gemme den i en config-fil:
+Alternatively, you can store it in a config file:
 
 ```json
 // ~/.config/todo-cli/config.json
 {
-  "token": "din_token_her"
+  "token": "your_token_here"
 }
 ```
 
-## Konfiguration
+## Configuration
 
-Config-filen ligger på `~/.config/todo-cli/config.json` og understøtter følgende indstillinger:
+The config file lives at `~/.config/todo-cli/config.json` and supports the following options:
 
-### Tekstfarve baseret på label
+### Text color based on label
 
-Med `textColorMappings` kan du farvelægge opgavers titeltekst i listen baseret på hvilke labels opgaven har. Angiv en eller flere labels og en hex-farve:
+With `textColorMappings` you can color task titles in the list based on which labels a task has. Specify one or more labels and a hex color:
 
 ```json
 {
-  "token": "din_token_her",
+  "token": "your_token_here",
   "textColorMappings": [
     {
       "label": ["bbvol"],
@@ -72,89 +72,93 @@ Med `textColorMappings` kan du farvelægge opgavers titeltekst i listen baseret 
 }
 ```
 
-- Hvert element i `textColorMappings` matcher hvis opgaven har **mindst ét** af de angivne labels.
-- Den **første** matchende regel bruges (rækkefølgen i listen har betydning).
-- Forfaldne opgaver vises med 🙈 og fed tekst — label-farven gælder stadig.
-- Farver angives som hex-koder, f.eks. `"#cc0000"`.
+- Each entry matches if the task has **at least one** of the listed labels.
+- The **first** matching rule wins (order in the list matters).
+- Colors are specified as hex codes, e.g. `"#cc0000"`.
 
-## Brug
+## Usage
 
 ```
-todo [--filter <filter>] [--sort <sortering>]
+todo [--filter <filter>] [--sort <sort>]
 ```
 
-### Eksempler
+### Examples
 
 ```bash
-todo                              # Alle opgaver, sorteret efter forfaldsdato
-todo --filter today               # Kun opgaver der forfalder i dag
-todo --filter "Mit Projekt"       # Kun opgaver i et navngivet projekt
-todo --sort priority              # Alle opgaver, sorteret efter prioritet
-todo -f today -s priority         # Dagens opgaver sorteret efter prioritet
+todo                              # All tasks, sorted by due date
+todo --filter today               # Only tasks due today
+todo --filter "My Project"        # Only tasks in a named project
+todo --sort priority              # All tasks, sorted by priority
+todo -f today -s priority         # Today's tasks sorted by priority
 ```
 
 ### Flags
 
-| Flag | Kort | Beskrivelse |
-|------|------|-------------|
-| `--filter <værdi>` | `-f` | Filtrér opgaver. Værdier: `today` eller et projektnavn |
-| `--sort <værdi>` | `-s` | Sorteringsrækkefølge: `date` (default) eller `priority` |
+| Flag | Short | Description |
+|------|-------|-------------|
+| `--filter <value>` | `-f` | Filter tasks. Values: `today` or a project name |
+| `--sort <value>` | `-s` | Sort order: `date` (default) or `priority` |
 
-## Tastaturgenveje
+## Keyboard shortcuts
 
-### Listevisning
+### List view
 
-| Tast | Handling |
-|------|----------|
-| `↑` / `↓` | Naviger op/ned i listen |
-| `Enter` | Åbn detaljevisning for valgt opgave |
-| `a` | Tilføj ny opgave |
-| `c` | Marker valgt opgave som fuldført |
-| `d` | Slet valgt opgave |
-| `q` / `Esc` | Afslut programmet |
+| Key | Action |
+|-----|--------|
+| `↑` / `↓` | Navigate up/down |
+| `Enter` | Open detail view for selected task |
+| `a` | Add new task |
+| `c` | Mark selected task as complete |
+| `d` | Toggle `doing` label on selected task |
+| `e` | Edit selected task |
+| `o` | Open task in Todoist app |
+| `s` | Sync / refresh from API |
+| `q` / `Esc` | Quit |
 
-### Detaljevisning
+### Detail view
 
-| Tast | Handling |
-|------|----------|
-| `Esc` | Gå tilbage til listen |
+| Key | Action |
+|-----|--------|
+| `Esc` | Go back to list |
 
-### Tilføj opgave
+### Add / Edit task
 
-| Tast | Handling |
-|------|----------|
-| `Enter` | Gem og opret opgaven |
-| `Esc` | Annullér og gå tilbage |
+| Key | Action |
+|-----|--------|
+| `Enter` | Move to description field (from title) |
+| `Tab` | Move to description (from title) / Save (from description) |
+| `↑` | Go back to title field (from description) |
+| `Esc` | Cancel and go back |
 
-Opgaven skrives i ét felt med inline-syntax. Brug `#` og `@` for at få en søgbar dropdown over projekter og labels:
+The task is written in a single field with inline syntax. Use `#` and `@` to get a searchable dropdown for projects and labels:
 
-| Tast | Handling |
-|------|----------|
-| `#` | Åbn projektdropdown |
-| `@` | Åbn labeldropdown |
-| `↑` / `↓` | Navigér dropdown |
-| `Enter` | Vælg markeret element |
-| `Esc` | Luk dropdown |
+| Key | Action |
+|-----|--------|
+| `#` | Open project dropdown |
+| `@` | Open label dropdown |
+| `↑` / `↓` | Navigate dropdown |
+| `Enter` | Select highlighted item |
+| `Esc` | Close dropdown |
 
-#### Syntaks
+#### Syntax
 
 ```
-Opgavetitel #Projekt @label p1 imorgen
+Task title #Project @label p1 tomorrow
 ```
 
-| Token | Beskrivelse | Eksempel |
+| Token | Description | Example |
 |-------|-------------|---------|
-| `#Projekt` | Tildel projekt (med autocomplete) | `#Arbejde` |
-| `@label` | Tilføj label (med autocomplete) | `@email` |
-| `p1` – `p4` | Prioritet (p1 = højest) | `p2` |
-| Datoord | Forfaldsdato | se nedenfor |
+| `#Project` | Assign project (with autocomplete) | `#Work` |
+| `@label` | Add label (with autocomplete) | `@email` |
+| `p1` – `p4` | Priority (p1 = highest) | `p2` |
+| Date word | Due date | see below |
 
-#### Datoord
+#### Date words
 
-Både dansk og engelsk natursprog understøttes:
+Both Danish and English natural language are supported:
 
-| Dansk | Engelsk |
-|-------|---------|
+| Danish | English |
+|--------|---------|
 | `idag` | `today` |
 | `imorgen` | `tomorrow` |
 | `iovermorgen` | `day after tomorrow` |
@@ -163,18 +167,19 @@ Både dansk og engelsk natursprog understøttes:
 | `uge` | `week` |
 | `måned` | `month` |
 
-Eksempel: `Køb mælk #Indkøb @errands p2 imorgen`
+Example: `Buy milk #Shopping @errands p2 tomorrow`
 
-### Bekræftelsesdialog (fuldført/slet)
+### Confirm dialog (complete)
 
-| Tast | Handling |
-|------|----------|
-| `y` | Bekræft |
-| `n` / `Esc` | Annullér |
+| Key | Action |
+|-----|--------|
+| `y` | Confirm |
+| `n` / `Esc` | Cancel |
 
-## Visning
+## Display
 
-Opgaver markeres visuelt efter tilstand:
+Tasks are visually marked by state:
 
-- **Forfalden** — fed tekst med 🙈 foran indholdet
-- **Prioritet** — farvekodet indikator: rød (p1), gul (p2), blå (p3), grå (p4)
+- **Overdue** — bold text with 🙈 in front of the title
+- **Priority** — color-coded indicator: red (p1), yellow (p2), blue (p3), gray (p4)
+- **Doing** — tasks with the `doing` label are grouped at the top, separated from the rest by a divider line (`────────────────────────────────────────`)
