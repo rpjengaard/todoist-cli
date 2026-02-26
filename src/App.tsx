@@ -47,12 +47,20 @@ export function App({ filter, sort = "date" }: Props) {
     setView("confirm");
   }
 
-  function handleDelete() {
+  async function handleDoing() {
     const task = tasks[safeIndex];
     if (!task) return;
-    setSelectedTask(task);
-    setPendingAction("delete");
-    setView("confirm");
+    const api = getApiInstance();
+    try {
+      const hasDoing = task.labels.includes("doing");
+      const newLabels = hasDoing
+        ? task.labels.filter((l) => l !== "doing")
+        : [...task.labels, "doing"];
+      await api.updateTask(task.id, { labels: newLabels });
+    } catch {
+      // Silently ignore
+    }
+    await refresh();
   }
 
   async function handleConfirm() {
@@ -106,6 +114,14 @@ export function App({ filter, sort = "date" }: Props) {
     if (!task) return;
     const url = `todoist://task?id=${task.id}`;
     Bun.spawn(["open", url]);
+  }
+
+  function handleLink() {
+    const task = tasks[safeIndex];
+    if (!task?.description) return;
+    const match = task.description.match(/https?:\/\/[^\s)>\]"']*/);
+    if (!match) return;
+    Bun.spawn(["open", match[0]]);
   }
 
   async function handleAddSubmit(text: string, description?: string) {
@@ -188,7 +204,7 @@ export function App({ filter, sort = "date" }: Props) {
       onEnter={handleEnter}
       onAdd={() => setView("add")}
       onComplete={handleComplete}
-      onDelete={handleDelete}
+      onDoing={handleDoing}
       onOpen={handleOpen}
       onEdit={handleEdit}
       onSync={refresh}

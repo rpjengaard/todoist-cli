@@ -31,7 +31,8 @@ interface Props {
   onEnter: () => void;
   onAdd: () => void;
   onComplete: () => void;
-  onDelete: () => void;
+  onDoing: () => void;
+  onLink: () => void;
   onOpen: () => void;
   onEdit: () => void;
   onSync: () => void;
@@ -64,7 +65,8 @@ export function ListView({
   onEnter,
   onAdd,
   onComplete,
-  onDelete,
+  onDoing,
+  onLink,
   onOpen,
   onEdit,
   onSync,
@@ -82,7 +84,7 @@ export function ListView({
     } else if (input === "c") {
       if (tasks.length > 0) onComplete();
     } else if (input === "d") {
-      if (tasks.length > 0) onDelete();
+      if (tasks.length > 0) onDoing();
     } else if (input === "o") {
       if (tasks.length > 0) onOpen();
     } else if (input === "e") {
@@ -125,6 +127,9 @@ export function ListView({
         </Box>
       ) : (
         tasks.map((task, i) => {
+          const isLastDoing =
+            task.labels.includes("doing") &&
+            (i === tasks.length - 1 || !tasks[i + 1]!.labels.includes("doing"));
           const isSelected = i === selectedIndex;
           const priorityColor = PRIORITY_COLORS[task.priority] ?? "gray";
           const priorityLabel = PRIORITY_LABEL[task.priority] ?? "   ";
@@ -137,33 +142,38 @@ export function ListView({
           const textColor = mappedColor || (isSelected ? "white" : "gray");
 
           return (
-            <Box key={task.id} gap={1}>
-              <Text color={isSelected ? "cyan" : "gray"}>{isSelected ? ">" : " "}</Text>
-              <Text color={priorityColor}>{priorityLabel}</Text>
-              <Text
-                color={textColor}
-                bold={isSelected || task.priority === 4 || isOverdue}
-                wrap="truncate"
-              >
-                {isOverdue ? "🙈 " : ""}{task.content}
-              </Text>
-              {project && (
-                <Text color={project.color}>#{project.name}</Text>
-              )}
-              {task.labels.map((label) => (
-                <Text key={label} color={labelColorMap[label] ?? "#6acc76"}>
-                  @{label}
+            <React.Fragment key={task.id}>
+              <Box gap={1}>
+                <Text color={isSelected ? "cyan" : "gray"}>{isSelected ? ">" : " "}</Text>
+                <Text color={priorityColor}>{priorityLabel}</Text>
+                <Text
+                  color={textColor}
+                  bold={isSelected || task.priority === 4 || isOverdue}
+                  wrap="truncate"
+                >
+                  {isOverdue ? "🙈 " : ""}{task.content}
                 </Text>
-              ))}
-              <Text dimColor>{dueDate}</Text>
-            </Box>
+                {project && (
+                  <Text color={project.color}>#{project.name}</Text>
+                )}
+                {task.labels.map((label) => (
+                  <Text key={label} color={labelColorMap[label] ?? "#6acc76"}>
+                    @{label}
+                  </Text>
+                ))}
+                <Text dimColor>{dueDate}</Text>
+              </Box>
+              {isLastDoing && (
+                <Text dimColor>{"─".repeat(40)}</Text>
+              )}
+            </React.Fragment>
           );
         })
       )}
 
       <Box marginTop={1} borderStyle="single" borderColor="gray" paddingX={1}>
         <Text dimColor>
-          ↑↓ navigate  Enter detail  a add  e edit  c complete  d delete  o open  s sync  q quit
+          ↑↓ navigate  Enter detail  a add  e edit  c complete  d doing  o open  s sync  q quit
         </Text>
       </Box>
     </Box>

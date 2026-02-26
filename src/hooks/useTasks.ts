@@ -118,7 +118,10 @@ export function useTasks(filter?: string, sort: "date" | "priority" = "date") {
         );
       }
 
-      setTasks(sort === "priority" ? sortByPriority(fetched) : sortByDueDate(fetched));
+      const sorted = sort === "priority" ? sortByPriority(fetched) : sortByDueDate(fetched);
+      const doing = sorted.filter((t) => t.labels.includes("doing"));
+      const others = sorted.filter((t) => !t.labels.includes("doing"));
+      setTasks([...doing, ...others]);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
