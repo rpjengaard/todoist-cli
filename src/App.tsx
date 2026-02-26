@@ -8,12 +8,10 @@ import { loadTextColorMappings } from "./config.js";
 import type { TextColorMapping } from "./config.js";
 import { ListView } from "./views/ListView.js";
 import { DetailView } from "./views/DetailView.js";
-import { ConfirmView } from "./views/ConfirmView.js";
 import { AddView } from "./views/AddView.js";
 import { EditView } from "./views/EditView.js";
 
-type View = "list" | "detail" | "confirm" | "add" | "edit";
-type PendingAction = "complete" | "delete";
+type View = "list" | "detail" | "add" | "edit";
 
 interface Props {
   filter?: string;
@@ -28,7 +26,7 @@ export function App({ filter, sort = "date" }: Props) {
   const [view, setView] = useState<View>("list");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
-  const [pendingAction, setPendingAction] = useState<PendingAction>("complete");
+  const [lastClosedId, setLastClosedId] = useState<string | null>(null);
 
   const safeIndex = Math.min(selectedIndex, Math.max(0, tasks.length - 1));
 
@@ -39,12 +37,30 @@ export function App({ filter, sort = "date" }: Props) {
     setView("detail");
   }
 
-  function handleComplete() {
+  async function handleComplete() {
     const task = tasks[safeIndex];
     if (!task) return;
-    setSelectedTask(task);
-    setPendingAction("complete");
-    setView("confirm");
+    const api = getApiInstance();
+    try {
+      await api.closeTask(task.id);
+      setLastClosedId(task.id);
+    } catch {
+      // Silently ignore
+    }
+    setSelectedIndex((prev) => Math.max(0, prev - 1));
+    await refresh();
+  }
+
+  async function handleUndo() {
+    if (!lastClosedId) return;
+    const api = getApiInstance();
+    try {
+      await api.reopenTask(lastClosedId);
+    } catch {
+      // Silently ignore
+    }
+    setLastClosedId(null);
+    await refresh();
   }
 
   async function handleDoing() {
@@ -60,23 +76,6 @@ export function App({ filter, sort = "date" }: Props) {
     } catch {
       // Silently ignore
     }
-    await refresh();
-  }
-
-  async function handleConfirm() {
-    if (!selectedTask) return;
-    const api = getApiInstance();
-    try {
-      if (pendingAction === "complete") {
-        await api.closeTask(selectedTask.id);
-      } else {
-        await api.deleteTask(selectedTask.id);
-      }
-    } catch {
-      // Silently ignore API errors for now; list will refresh
-    }
-    setView("list");
-    setSelectedIndex((prev) => Math.max(0, prev - 1));
     await refresh();
   }
 
@@ -147,17 +146,6 @@ export function App({ filter, sort = "date" }: Props) {
     return <DetailView task={selectedTask} labelColorMap={labelColorMap} projectMap={projectMap} onBack={() => setView("list")} />;
   }
 
-  if (view === "confirm" && selectedTask) {
-    return (
-      <ConfirmView
-        task={selectedTask}
-        action={pendingAction}
-        onConfirm={handleConfirm}
-        onCancel={() => setView("list")}
-      />
-    );
-  }
-
   if (view === "edit" && selectedTask) {
     const projects = Object.entries(projectMap).map(([id, info]) => ({ id, name: info.name, color: info.color }));
     const labels = Object.entries(labelColorMap).map(([name, color]) => ({ name, color }));
@@ -204,7 +192,9 @@ export function App({ filter, sort = "date" }: Props) {
       onEnter={handleEnter}
       onAdd={() => setView("add")}
       onComplete={handleComplete}
+      onUndo={lastClosedId ? handleUndo : undefined}
       onDoing={handleDoing}
+      onLink={handleLink}
       onOpen={handleOpen}
       onEdit={handleEdit}
       onSync={refresh}

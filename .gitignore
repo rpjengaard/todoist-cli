@@ -14,6 +14,8 @@ out/
 .env.local
 .env.*.local
 
+# Cache lives at ~/.config/todo-cli/cache.json (outside repo, not tracked)
+
 # macOS
 .DS_Store
 .AppleDouble

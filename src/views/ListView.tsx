@@ -31,6 +31,7 @@ interface Props {
   onEnter: () => void;
   onAdd: () => void;
   onComplete: () => void;
+  onUndo: (() => void) | undefined;
   onDoing: () => void;
   onLink: () => void;
   onOpen: () => void;
@@ -65,6 +66,7 @@ export function ListView({
   onEnter,
   onAdd,
   onComplete,
+  onUndo,
   onDoing,
   onLink,
   onOpen,
@@ -83,8 +85,12 @@ export function ListView({
       onAdd();
     } else if (input === "c") {
       if (tasks.length > 0) onComplete();
+    } else if (input === "u") {
+      onUndo?.();
     } else if (input === "d") {
       if (tasks.length > 0) onDoing();
+    } else if (input === "l") {
+      if (tasks.length > 0) onLink();
     } else if (input === "o") {
       if (tasks.length > 0) onOpen();
     } else if (input === "e") {
@@ -173,7 +179,7 @@ export function ListView({
 
       <Box marginTop={1} borderStyle="single" borderColor="gray" paddingX={1}>
         <Text dimColor>
-          ↑↓ navigate  Enter detail  a add  e edit  c complete  d doing  o open  s sync  q quit
+          ↑↓ navigate  Enter detail  a add  e edit  c complete{onUndo ? "  u undo" : ""}  d doing  l link  o open  s sync  q quit
         </Text>
       </Box>
     </Box>

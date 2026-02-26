@@ -108,9 +108,11 @@ todo -f today -s priority         # Today's tasks sorted by priority
 | `↑` / `↓` | Navigate up/down |
 | `Enter` | Open detail view for selected task |
 | `a` | Add new task |
-| `c` | Mark selected task as complete |
+| `c` | Complete selected task immediately |
+| `u` | Undo last completion (reopens the task) |
 | `d` | Toggle `doing` label on selected task |
 | `e` | Edit selected task |
+| `l` | Open first link in task description in browser |
 | `o` | Open task in Todoist app |
 | `s` | Sync / refresh from API |
 | `q` / `Esc` | Quit |
@@ -168,13 +170,6 @@ Both Danish and English natural language are supported:
 | `måned` | `month` |
 
 Example: `Buy milk #Shopping @errands p2 tomorrow`
-
-### Confirm dialog (complete)
-
-| Key | Action |
-|-----|--------|
-| `y` | Confirm |
-| `n` / `Esc` | Cancel |
 
 ## Display
 

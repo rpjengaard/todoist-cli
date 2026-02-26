@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { TodoistApi } from "@doist/todoist-api-typescript";
 import type { Task } from "@doist/todoist-api-typescript";
 import { getColorByKey } from "@doist/todoist-api-typescript/dist/utils/colors.js";
 import { loadApiToken } from "../config.js";
+import { readCache, writeCache } from "../cache.js";
 
 let api: TodoistApi | null = null;
 
@@ -46,6 +47,13 @@ function sortByPriority(tasks: Task[]): Task[] {
   return [...tasks].sort((a, b) => b.priority - a.priority);
 }
 
+function applyGroupingAndSort(tasks: Task[], sort: "date" | "priority"): Task[] {
+  const sorted = sort === "priority" ? sortByPriority(tasks) : sortByDueDate(tasks);
+  const doing = sorted.filter((t) => t.labels.includes("doing"));
+  const others = sorted.filter((t) => !t.labels.includes("doing"));
+  return [...doing, ...others];
+}
+
 export type ProjectInfo = { name: string; color: string };
 
 async function fetchUserName(): Promise<string> {
@@ -59,16 +67,23 @@ async function fetchUserName(): Promise<string> {
 }
 
 export function useTasks(filter?: string, sort: "date" | "priority" = "date") {
-  const [tasks, setTasks] = useState<Task[]>([]);
-  const [labelColorMap, setLabelColorMap] = useState<Record<string, string>>({});
-  const [projectMap, setProjectMap] = useState<Record<string, ProjectInfo>>({});
-  const [userName, setUserName] = useState("");
-  const [loading, setLoading] = useState(true);
+  const cacheKey = `${filter ?? "all"}_${sort}`;
+  const cached = readCache(cacheKey);
+
+  const [tasks, setTasks] = useState<Task[]>(cached?.tasks ?? []);
+  const [labelColorMap, setLabelColorMap] = useState<Record<string, string>>(cached?.labelColorMap ?? {});
+  const [projectMap, setProjectMap] = useState<Record<string, ProjectInfo>>(cached?.projectMap ?? {});
+  const [userName, setUserName] = useState(cached?.userName ?? "");
+  const [loading, setLoading] = useState(cached === null);
   const [error, setError] = useState<string | null>(null);
 
+  // Once we have data (from cache or fetch), we never show the loading spinner again
+  const hasData = useRef(cached !== null);
+
   const fetchTasks = useCallback(async () => {
-    setLoading(true);
     setError(null);
+    if (!hasData.current) setLoading(true);
+
     try {
       const client = getApi();
 
@@ -78,13 +93,10 @@ export function useTasks(filter?: string, sort: "date" | "priority" = "date") {
         fetchUserName(),
       ]);
 
-      setUserName(name);
-
       const colorMap: Record<string, string> = {};
       for (const label of labels) {
         colorMap[label.name] = getColorByKey(label.color).hexValue;
       }
-      setLabelColorMap(colorMap);
 
       const projMap: Record<string, ProjectInfo> = {};
       for (const project of projects) {
@@ -93,7 +105,6 @@ export function useTasks(filter?: string, sort: "date" | "priority" = "date") {
           color: getColorByKey(project.color).hexValue,
         };
       }
-      setProjectMap(projMap);
 
       let fetched: Task[];
 
@@ -109,7 +120,6 @@ export function useTasks(filter?: string, sort: "date" | "priority" = "date") {
         );
         if (!project) {
           setError(`No project found matching "${filter}"`);
-          setTasks([]);
           setLoading(false);
           return;
         }
@@ -118,12 +128,20 @@ export function useTasks(filter?: string, sort: "date" | "priority" = "date") {
         );
       }
 
-      const sorted = sort === "priority" ? sortByPriority(fetched) : sortByDueDate(fetched);
-      const doing = sorted.filter((t) => t.labels.includes("doing"));
-      const others = sorted.filter((t) => !t.labels.includes("doing"));
-      setTasks([...doing, ...others]);
+      const grouped = applyGroupingAndSort(fetched, sort);
+
+      setUserName(name);
+      setLabelColorMap(colorMap);
+      setProjectMap(projMap);
+      setTasks(grouped);
+
+      writeCache(cacheKey, { tasks: grouped, labelColorMap: colorMap, projectMap: projMap, userName: name });
+
+      hasData.current = true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      if (!hasData.current) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
     } finally {
       setLoading(false);
     }
