@@ -134,9 +134,7 @@ export function ListView({
           const project = projectMap[task.projectId];
 
           const mappedColor = getTaskTextColor(task.labels, textColorMappings, "");
-          const textColor = isOverdue
-            ? "red"
-            : mappedColor || (isSelected ? "white" : "gray");
+          const textColor = mappedColor || (isSelected ? "white" : "gray");
 
           return (
             <Box key={task.id} gap={1}>
@@ -144,7 +142,7 @@ export function ListView({
               <Text color={priorityColor}>{priorityLabel}</Text>
               <Text
                 color={textColor}
-                bold={isSelected || task.priority === 4}
+                bold={isSelected || task.priority === 4 || isOverdue}
                 wrap="truncate"
               >
                 {isOverdue ? "🙈 " : ""}{task.content}

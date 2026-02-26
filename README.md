@@ -48,6 +48,35 @@ Alternativt kan du gemme den i en config-fil:
 }
 ```
 
+## Konfiguration
+
+Config-filen ligger på `~/.config/todo-cli/config.json` og understøtter følgende indstillinger:
+
+### Tekstfarve baseret på label
+
+Med `textColorMappings` kan du farvelægge opgavers titeltekst i listen baseret på hvilke labels opgaven har. Angiv en eller flere labels og en hex-farve:
+
+```json
+{
+  "token": "din_token_her",
+  "textColorMappings": [
+    {
+      "label": ["bbvol"],
+      "textColor": "#cc0000"
+    },
+    {
+      "label": ["10013da", "8903da"],
+      "textColor": "#cc6666"
+    }
+  ]
+}
+```
+
+- Hvert element i `textColorMappings` matcher hvis opgaven har **mindst ét** af de angivne labels.
+- Den **første** matchende regel bruges (rækkefølgen i listen har betydning).
+- Forfaldne opgaver vises med 🙈 og fed tekst — label-farven gælder stadig.
+- Farver angives som hex-koder, f.eks. `"#cc0000"`.
+
 ## Brug
 
 ```
@@ -147,5 +176,5 @@ Eksempel: `Køb mælk #Indkøb @errands p2 imorgen`
 
 Opgaver markeres visuelt efter tilstand:
 
-- **Forfalden** — rød tekst med 🙈 foran indholdet
+- **Forfalden** — fed tekst med 🙈 foran indholdet
 - **Prioritet** — farvekodet indikator: rød (p1), gul (p2), blå (p3), grå (p4)
