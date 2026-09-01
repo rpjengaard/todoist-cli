@@ -1,7 +1,11 @@
+// [CHANGE: deploy-watch-style TUI restyle — merged AddView/EditView into one TaskForm with new chrome] Related: src/App.tsx, src/ui/theme.ts, src/views/ListView.tsx
 import React, { useState, useMemo, useEffect } from "react";
 import { Box, Text, useInput } from "ink";
 import type { Task } from "@doist/todoist-api-typescript";
 import type { ProjectInfo } from "../hooks/useTasks.js";
+import { theme } from "../ui/theme.js";
+// [CHANGE: fullscreen TUI — root box sized to terminal, pane flexGrows] Related: src/index.tsx, src/ui/hooks.ts, src/views/ListView.tsx
+import { useTerminalSize } from "../ui/hooks.js";
 
 interface Project {
   id: string;
@@ -15,8 +19,8 @@ interface Label {
 }
 
 interface Props {
-  task: Task;
-  projectMap: Record<string, ProjectInfo>;
+  task?: Task;
+  projectMap?: Record<string, ProjectInfo>;
   projects: Project[];
   labels: Label[];
   onSubmit: (text: string, description?: string) => void;
@@ -46,10 +50,14 @@ function buildInitialText(task: Task, projectMap: Record<string, ProjectInfo>): 
   return parts.join(" ");
 }
 
-export function EditView({ task, projectMap, projects, labels, onSubmit, onCancel }: Props) {
+export function TaskForm({ task, projectMap, projects, labels, onSubmit, onCancel }: Props) {
+  const { columns, rows } = useTerminalSize();
+  const isEdit = task != null;
   const [field, setField] = useState<Field>("content");
-  const [text, setText] = useState(() => buildInitialText(task, projectMap));
-  const [description, setDescription] = useState(task.description ?? "");
+  const [text, setText] = useState(() =>
+    task && projectMap ? buildInitialText(task, projectMap) : ""
+  );
+  const [description, setDescription] = useState(task?.description ?? "");
   const [dropdown, setDropdown] = useState<Dropdown | null>(null);
   const [, setTick] = useState(0);
   useEffect(() => { setTick(1); }, []);
@@ -97,6 +105,7 @@ export function EditView({ task, projectMap, projects, labels, onSubmit, onCance
   }
 
   useInput((input, key) => {
+    // Dropdown navigation (only on content field)
     if (isOpen && currentList.length > 0) {
       if (key.upArrow) {
         setDropdown({ type: activeType!, index: Math.max(0, safeIndex - 1) });
@@ -144,58 +153,79 @@ export function EditView({ task, projectMap, projects, labels, onSubmit, onCance
   });
 
   return (
-    <Box flexDirection="column" padding={1} gap={1}>
-      <Box marginBottom={1}>
-        <Text bold color="yellow">Edit Task</Text>
-        <Text dimColor> — Esc to cancel</Text>
-      </Box>
-
-      <Box gap={1}>
-        <Text color={field === "content" ? "cyan" : "gray"} bold>{field === "content" ? ">" : " "}</Text>
-        <Text color={field === "content" ? "white" : "gray"}>
-          {text}
-          {field === "content" ? <Text color="cyan">█</Text> : <Text> </Text>}
+    <Box flexDirection="column" padding={1} width={columns} height={rows}>
+      <Box marginBottom={1} gap={1}>
+        <Text bold color={isEdit ? theme.warning : theme.accent}>
+          {isEdit ? "Edit Task" : "Add Task"}
         </Text>
+        <Text dimColor>— Esc to cancel</Text>
       </Box>
 
-      {isOpen && (
-        <Box flexDirection="column" marginLeft={2}>
-          {currentList.length === 0 ? (
-            <Text dimColor>No matches</Text>
-          ) : activeType === "project" ? (
-            filteredProjects.map((project, i) => (
-              <Box key={project.id} gap={1}>
-                <Text color={i === safeIndex ? "cyan" : "gray"}>{i === safeIndex ? ">" : " "}</Text>
-                <Text color={project.color} bold={i === safeIndex}>#{project.name}</Text>
-              </Box>
-            ))
-          ) : (
-            filteredLabels.map((label, i) => (
-              <Box key={label.name} gap={1}>
-                <Text color={i === safeIndex ? "cyan" : "gray"}>{i === safeIndex ? ">" : " "}</Text>
-                <Text color={label.color} bold={i === safeIndex}>@{label.name}</Text>
-              </Box>
-            ))
-          )}
-          <Box marginTop={1}>
-            <Text dimColor>↑↓ navigate  Enter select  Esc close</Text>
-          </Box>
+      <Box
+        flexDirection="column"
+        borderStyle="round"
+        borderColor={theme.border}
+        paddingX={1}
+        gap={1}
+        flexGrow={1}
+      >
+        {/* Content field */}
+        <Box gap={1}>
+          <Text color={field === "content" ? theme.accent : "gray"} bold>
+            {field === "content" ? "▸" : " "}
+          </Text>
+          <Text color={field === "content" ? "white" : "gray"}>
+            {text}
+            {field === "content" ? <Text color={theme.accent}>█</Text> : <Text> </Text>}
+          </Text>
         </Box>
-      )}
 
-      {!isOpen && (
-        <Box flexDirection="column">
+        {/* Dropdown */}
+        {isOpen && (
+          <Box flexDirection="column" marginLeft={2}>
+            {currentList.length === 0 ? (
+              <Text dimColor>No matches</Text>
+            ) : activeType === "project" ? (
+              filteredProjects.map((project, i) => (
+                <Box key={project.id} gap={1}>
+                  <Text color={i === safeIndex ? theme.accent : "gray"}>
+                    {i === safeIndex ? "▸" : " "}
+                  </Text>
+                  <Text color={project.color} inverse={i === safeIndex} bold={i === safeIndex}>
+                    #{project.name}
+                  </Text>
+                </Box>
+              ))
+            ) : (
+              filteredLabels.map((label, i) => (
+                <Box key={label.name} gap={1}>
+                  <Text color={i === safeIndex ? theme.accent : "gray"}>
+                    {i === safeIndex ? "▸" : " "}
+                  </Text>
+                  <Text color={label.color} inverse={i === safeIndex} bold={i === safeIndex}>
+                    @{label.name}
+                  </Text>
+                </Box>
+              ))
+            )}
+          </Box>
+        )}
+
+        {/* Description field */}
+        {!isOpen && (
           <Box gap={1}>
-            <Text color={field === "description" ? "cyan" : "gray"} bold>{field === "description" ? ">" : " "}</Text>
+            <Text color={field === "description" ? theme.accent : "gray"} bold>
+              {field === "description" ? "▸" : " "}
+            </Text>
             <Text color={field === "description" ? "white" : "gray"}>
               {description}
-              {field === "description" ? <Text color="cyan">█</Text> : <Text> </Text>}
+              {field === "description" ? <Text color={theme.accent}>█</Text> : <Text> </Text>}
             </Text>
           </Box>
-        </Box>
-      )}
+        )}
+      </Box>
 
-      <Box marginTop={1} borderStyle="single" borderColor="gray" paddingX={1}>
+      <Box marginTop={1} paddingX={1}>
         <Text dimColor>
           {isOpen
             ? "↑↓ navigate  Enter select  Esc close dropdown"
